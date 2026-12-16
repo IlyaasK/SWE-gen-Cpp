@@ -32,8 +32,17 @@ WORKDIR /app/src
 COPY bug.patch /tmp/bug.patch
 RUN patch -p1 --reject-file=- < /tmp/bug.patch || true && rm /tmp/bug.patch
 
+# Wipe HEAD .git history so the fix cannot be recovered via `git diff`/`git checkout -- .`,
+# and initialize a clean single-commit repo from BASE so ENABLE_DRAFTS defaults to ON.
+RUN rm -rf /app/src/.git && \
+    git init -q && \
+    git config user.email "bot@example.com" && \
+    git config user.name "bot" && \
+    echo "build/" >> .git/info/exclude && \
+    git add -A && \
+    git commit -q -m "base"
+
 # Build libzmq with ENABLE_DRAFTS=ON and GSSAPI support
-# Keep .git so that ENABLE_DRAFTS defaults to ON in test.sh
 RUN mkdir -p build && cd build && \
     cmake .. -DENABLE_DRAFTS=ON -DBUILD_TESTS=ON -DWITH_GSSAPI_KRB5=ON && \
     make -j$(nproc)

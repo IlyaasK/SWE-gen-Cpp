@@ -44,6 +44,14 @@ RUN patch -p1 --reject-file=- < /tmp/bug.patch || true && rm /tmp/bug.patch
 # Rebuild after applying bug.patch
 RUN cd build && make -j$(nproc)
 
-# Keep .git so that ENABLE_DRAFTS defaults to ON in test.sh
+# Wipe HEAD .git history so the fix cannot be recovered via `git diff`/`git checkout -- .`,
+# and initialize a clean single-commit repo from BASE so ENABLE_DRAFTS defaults to ON.
+RUN rm -rf /app/src/.git && \
+    git init -q && \
+    git config user.email "bot@example.com" && \
+    git config user.name "bot" && \
+    echo "build/" >> .git/info/exclude && \
+    git add -A && \
+    git commit -q -m "base"
 
 WORKDIR /app/src
